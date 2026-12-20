@@ -1,52 +1,41 @@
-
 pipeline {
     agent any
 
-    tools {
-        maven 'Maven'
-        jdk 'JDK25'
-    }
-
     stages {
 
-        // Stage 1: Checkout
         stage('Checkout') {
             steps {
                 slackSend(
                     channel: 'C0CU6E5KZGD',
                     color: '#439FE0',
-                    message: "🚀 *STARTED:* Job `${env.JOB_NAME}` [#${env.BUILD_NUMBER}] has started.\n<${env.BUILD_URL}|View Build>"
+                    message: "🚀 STARTED: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
                 )
-
-                echo 'Source code already checked out from GitHub'
+                echo 'Source code checked out from GitHub'
             }
         }
 
-        // Stage 2: Build
         stage('Build') {
             steps {
-                bat 'mvn clean compile'
+                bat 'python --version'
+                bat 'python -m pip install -r requirements.txt'
             }
         }
 
-        // Stage 3: Test
         stage('Test') {
             steps {
-                bat 'mvn test'
+                bat 'python -m py_compile app.py'
             }
         }
 
-        // Stage 4: Package
         stage('Package') {
             steps {
-                bat 'mvn package'
+                bat 'docker build -t jenkins-flask-app .'
             }
         }
 
-        // Stage 5: Run Application
         stage('Run Application') {
             steps {
-                bat 'mvn exec:java -Dexec.mainClass="com.example.app.App"'
+                bat 'docker run -d --name flask-app -p 5000:5000 jenkins-flask-app'
             }
         }
     }
@@ -56,7 +45,7 @@ pipeline {
             slackSend(
                 channel: 'C0CU6E5KZGD',
                 color: 'good',
-                message: "✅ *SUCCESS:* Job `${env.JOB_NAME}` [#${env.BUILD_NUMBER}] built and ran successfully.\n<${env.BUILD_URL}|View Build>"
+                message: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
             )
         }
 
@@ -64,17 +53,8 @@ pipeline {
             slackSend(
                 channel: 'C0CU6E5KZGD',
                 color: 'danger',
-                message: "❌ *FAILURE:* Job `${env.JOB_NAME}` [#${env.BUILD_NUMBER}] failed.\n<${env.BUILD_URL}console|View Console Logs>"
-            )
-        }
-
-        unstable {
-            slackSend(
-                channel: 'C0CU6E5KZGD',
-                color: 'warning',
-                message: "⚠️ *UNSTABLE:* Job `${env.JOB_NAME}` [#${env.BUILD_NUMBER}] finished with test warnings or failures.\n<${env.BUILD_URL}|View Build>"
+                message: "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
             )
         }
     }
 }
-
