@@ -9,14 +9,17 @@ pipeline {
     stages {
 
         // Stage 1: Checkout source code
-        stage('Checkout') {
-            steps {
-                slackSend(
-                    channel: 'C0CU6E5KZGD',
-                    color: '#439FE0',
-                    message: "🚀 *STARTED:* Job `${env.JOB_NAME}` [#${env.BUILD_NUMBER}] has started.\n<${env.BUILD_URL}|View Build>"
-                )
+   stage('Checkout') {
+    steps {
+        slackSend(
+            channel: 'C0CU6E5KZGD',
+            color: '#439FE0',
+            message: "🚀 *STARTED:* Job `${env.JOB_NAME}` [#${env.BUILD_NUMBER}] has started.\n<${env.BUILD_URL}|View Build>"
+        )
 
+        echo 'Source code already checked out from GitHub'
+    }
+}
                 git branch: 'main',
                     url: 'https://github.com/ppavankumarm2006-max/ven.git',
                     credentialsId: 'Github-Token'
