@@ -1,55 +1,41 @@
-
 pipeline {
     agent any
 
-    tools {
-        maven 'Maven'
-        jdk 'JDK25'
-    }
-
     stages {
 
-        // Stage 1: Checkout
         stage('Checkout') {
             steps {
                 slackSend(
                     channel: 'C0CU72ZL95H',
                     color: '#439FE0',
-                    message: "🚀 STARTED: ${env.JOB_NAME} #${env.BUILD_NUMBER}\n${env.BUILD_URL}"
+                    message: "🚀 STARTED: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
                 )
-
-                git branch: 'main',
-                    url: 'https://github.com/ppavankumarm2006-max/jenkins_docker.git'
-
-                echo 'Source code downloaded successfully'
+                echo 'Source code checked out from GitHub'
             }
         }
 
-        // Stage 2: Build
         stage('Build') {
             steps {
-                bat 'mvn clean compile'
+                bat 'python --version'
+                bat 'python -m pip install -r requirements.txt'
             }
         }
 
-        // Stage 3: Test
         stage('Test') {
             steps {
-                bat 'mvn test'
+                bat 'python -m py_compile app.py'
             }
         }
 
-        // Stage 4: Package
         stage('Package') {
             steps {
-                bat 'mvn package'
+                bat 'docker build -t jenkins-flask-app .'
             }
         }
 
-        // Stage 5: Run Application
         stage('Run Application') {
             steps {
-                bat 'mvn exec:java -Dexec.mainClass="com.example.app.App"'
+                bat 'docker run -d --name flask-app -p 5000:5000 jenkins-flask-app'
             }
         }
     }
@@ -59,7 +45,7 @@ pipeline {
             slackSend(
                 channel: 'C0CU72ZL95H',
                 color: 'good',
-                message: "✅ SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}\n${env.BUILD_URL}"
+                message: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
             )
         }
 
@@ -67,17 +53,11 @@ pipeline {
             slackSend(
                 channel: 'C0CU72ZL95H',
                 color: 'danger',
-                message: "❌ FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER}\n${env.BUILD_URL}console"
-            )
-        }
-
-        unstable {
-            slackSend(
-                channel: 'C0CU72ZL95H',
-                color: 'warning',
-                message: "⚠️ UNSTABLE: ${env.JOB_NAME} #${env.BUILD_NUMBER}\n${env.BUILD_URL}"
+                message: "FAILURE: ${env.JOB_NAME} #${env.BUILD_NUMBER}"
             )
         }
     }
 }
+
+
 
